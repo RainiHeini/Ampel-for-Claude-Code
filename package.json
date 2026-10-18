@@ -1,0 +1,63 @@
+{
+  "name": "ampel-for-claude-code",
+  "displayName": "Ampel for Claude Code",
+  "description": "Status lights for your Claude Code sessions in VS Code, right in the Windows taskbar: see which session in which VS Code window (local or Remote-SSH) is working, waiting for you or done, and click to jump to its window. Unofficial, not affiliated with Anthropic.",
+  "version": "0.19.0",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RainiHeini/Ampel-for-Claude-Code.git"
+  },
+  "homepage": "https://github.com/RainiHeini/Ampel-for-Claude-Code#readme",
+  "bugs": {
+    "url": "https://github.com/RainiHeini/Ampel-for-Claude-Code/issues"
+  },
+  "engines": {
+    "vscode": "^1.94.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "claude code",
+    "status",
+    "taskbar",
+    "traffic light",
+    "remote-ssh",
+    "notification"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "ampel.openSettings",
+        "title": "Ampel: Settings"
+      },
+      {
+        "command": "ampel.startTray",
+        "title": "Ampel: Start taskbar helper"
+      }
+    ],
+    "configuration": {
+      "title": "Ampel for Claude Code",
+      "properties": {
+        "ampel.shortNames": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 3
+          },
+          "default": {},
+          "markdownDescription": "Abbreviations (max. 3 characters) per host for the fallback notification area icons, e.g. `{ \"debian\": \"D\", \"192.168.1.20\": \"W\", \"local\": \"PC\" }`. Without an entry: last IP octet or first letter of the host name."
+        }
+      }
+    }
+  }
+}

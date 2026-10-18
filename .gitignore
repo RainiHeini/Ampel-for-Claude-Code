@@ -1,0 +1,8 @@
+# Ignore all dotfiles and dot-directories (editor, agent and OS settings) ...
+.*
+# ... except the ones this repository needs
+!.gitignore
+
+# Build output
+*.vsix
+__pycache__/
