@@ -88,6 +88,19 @@ Opened from the context menu (**Settings...**) or with **Ampel: Settings** from 
 - VS Code 1.94 or newer with the Claude Code extension
 - .NET Framework 4.8 and Windows PowerShell 5.1 — both part of every supported Windows 10 and 11, nothing to install
 
+**Tested with:**
+
+| Component | Version |
+|---|---|
+| Windows | Windows 11 Pro 26H2 (build 26300), at 100 % (1920×1080) and 200 % (3840×2160) scaling |
+| VS Code | 1.139.1, with Remote - SSH 0.128.0 |
+| Claude Code extension | 2.1.289 (local), 2.1.301 (remote) |
+| .NET Framework | 4.8.1 |
+| Windows PowerShell | 5.1.26100 |
+| Remote machines | Debian Linux via Remote-SSH (servers and a Debian 12 container) |
+
+Older versions within the requirements above will likely work but have not been tested.
+
 ## Installation
 
 1. Download `ampel-for-claude-code-<version>.vsix` from the [releases](../../releases) page (or build it yourself, see [Development](#development)).
