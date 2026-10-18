@@ -74,8 +74,8 @@ Opened from the context menu (**Settings...**) or with **Ampel: Settings** from 
 ## How it works
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/how-it-works-dark.svg">
-  <img alt="Claude Code sessions on remote machines (read through VS Code's existing remote connection) and local sessions are read by the Ampel extension in every VS Code window, which writes one status file per window; the taskbar helper turns them into the pill bar, flashing, sound, notifications and the settings window." src="docs/how-it-works-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/how-it-works-dark.png">
+  <img alt="Claude Code sessions on remote machines (read through VS Code's existing remote connection) and local sessions are read by the Ampel extension in every VS Code window, which writes one status file per window; the taskbar helper turns them into the pill bar, flashing, sound, notifications and the settings window." src="docs/how-it-works-light.png" width="900">
 </picture>
 
 1. **Claude Code** maintains a status file per running session in `~/.claude/sessions/<pid>.json` (`busy`, `waiting`, `idle`), on whatever machine it runs.
@@ -159,7 +159,7 @@ State files live in `%LOCALAPPDATA%\ampel-for-claude-code\` (window files, `help
 
 - `extension.js` — VS Code extension (plain JavaScript, no build step)
 - `helper/Ampel.cs` — taskbar helper and settings window (C# 5, the language level of the compiler built into .NET Framework; keep it ASCII-only)
-- `docs/make-diagram.py` — generates the light and dark *How it works* diagrams
+- `docs/make-diagram.py` — generates the light and dark *How it works* diagrams as SVG; the README uses PNGs rendered from them at 2x (e.g. with a browser), because VS Code's extension page does not show SVG images
 - `build-vsix.py` — packages the extension as `.vsix` without npm/vsce (Python 3):
 
   ```
