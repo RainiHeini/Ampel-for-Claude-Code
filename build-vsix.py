@@ -4,7 +4,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-FILES = ["package.json", "extension.js", "README.md", "LICENSE", "helper/Ampel.cs"]
+FILES = ["package.json", "extension.js", "README.md", "CHANGELOG.md", "LICENSE", "helper/Ampel.cs"]
 
 pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
 out = ROOT / f"{pkg['name']}-{pkg['version']}.vsix"

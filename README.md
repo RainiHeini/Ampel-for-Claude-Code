@@ -167,7 +167,12 @@ State files live in `%LOCALAPPDATA%\ampel-for-claude-code\` (window files, `help
   code --install-extension ampel-for-claude-code-<version>.vsix
   ```
 
+- `scripts/check-helper.ps1` — compiles the helper the way the extension does at runtime (also run by CI): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-helper.ps1`
+- `CHANGELOG.md` — changes per version; also used as release notes
+
 After changing the helper, bump the version in `package.json`: a newer extension replaces an older running helper automatically.
+
+**CI and releases** (GitHub Actions, on a Windows runner): every push to `main` checks the extension, compiles the helper with Windows PowerShell 5.1 and .NET Framework, and builds the `.vsix`. To publish a release, bump the version in `package.json`, add a section for it to `CHANGELOG.md`, commit, and push a tag `v<version>` (e.g. `v0.20.0`). The release workflow checks that tag and version match, builds the `.vsix` and creates the GitHub release with the changelog section as release notes.
 
 ## License
 

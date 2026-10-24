@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Windows, because the taskbar helper is compiled with Windows PowerShell and .NET Framework
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check extension syntax
+        run: node --check extension.js
+
+      - name: Compile taskbar helper (Windows PowerShell 5.1, .NET Framework)
+        shell: powershell
+        run: .\scripts\check-helper.ps1
+
+      - name: Build .vsix
+        run: python build-vsix.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: '*.vsix'

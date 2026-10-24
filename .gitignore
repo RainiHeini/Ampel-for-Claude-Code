@@ -2,6 +2,10 @@
 .*
 # ... except the ones this repository needs
 !.gitignore
+!.github/
+
+# Release notes written by the release workflow
+notes.md
 
 # Build output
 *.vsix

@@ -1,0 +1,38 @@
+name: Release
+
+# Push a tag like v0.20.0 (matching the version in package.json, with an entry in CHANGELOG.md)
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # create the release and upload the .vsix
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check extension syntax
+        run: node --check extension.js
+
+      - name: Compile taskbar helper (Windows PowerShell 5.1, .NET Framework)
+        shell: powershell
+        run: .\scripts\check-helper.ps1
+
+      - name: Check version and write release notes
+        run: python scripts/release-notes.py ${{ github.ref_name }} notes.md
+
+      - name: Build .vsix
+        run: python build-vsix.py
+
+      - name: Create release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "ampel-for-claude-code-$version.vsix" \
+            --title "Ampel for Claude Code $version" \
+            --notes-file notes.md
