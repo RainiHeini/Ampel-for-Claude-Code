@@ -43,6 +43,9 @@ let remoteHomes = null;
 let homesFetchedAt = 0;
 let procAvailable = null;
 let lastSpawn = 0;
+let remoteCache = [];   // last successfully read remote sessions
+let remoteAt = 0;       // when they were read (0 = not yet / local window)
+let remoteBusy = false;
 
 function activate(context) {
   ctx = context;
@@ -92,7 +95,8 @@ function deactivate() {
 }
 
 async function poll() {
-  const sessions = [...readLocalSessions(), ...(await readRemoteSessions())];
+  refreshRemote();
+  const sessions = [...readLocalSessions(), ...remoteCache];
   const own = ownSessions(sessions);
   writeWindowFile(sessions, own);
   updateStatusItem(own);
@@ -160,6 +164,26 @@ function readLocalSessions() {
 
 // ---- Sessions in a remote window ----------------------------------------------
 
+// Remote reads go through VS Code's remote connection, which belongs to the window. While Windows
+// or Chromium let an unused window sleep, these reads hang until the window is used again. So
+// they run in the background: the window file is still written every poll, with the last known
+// remote sessions and their age (remoteAt), and the bar keeps showing them.
+function refreshRemote() {
+  if (remoteBusy || !remoteRoot()) return;
+  remoteBusy = true;
+  readRemoteSessions()
+    .then((list) => {
+      remoteCache = list;
+      remoteAt = Date.now();
+    })
+    .catch(() => {
+      // connection problem - keep the last known sessions
+    })
+    .finally(() => {
+      remoteBusy = false;
+    });
+}
+
 async function readRemoteSessions() {
   const root = remoteRoot();
   if (!root) return [];
@@ -172,11 +196,13 @@ async function readRemoteSessions() {
   if (procAvailable === null) procAvailable = await exists(root.with({ path: '/proc/1' }));
 
   const out = [];
+  let anyDir = false;
   for (const home of remoteHomes) {
     const dir = root.with({ path: `${home}/.claude/sessions` });
     let entries;
     try {
       entries = await vfs.readDirectory(dir);
+      anyDir = true;
     } catch {
       continue;
     }
@@ -193,6 +219,9 @@ async function readRemoteSessions() {
       }
     }
   }
+  // No sessions directory readable at all although there was one before: rather a connection
+  // problem than "no sessions" - keep the last known state
+  if (!anyDir && remoteAt > 0) throw new Error('remote sessions not readable');
   return out;
 }
 
@@ -264,6 +293,7 @@ function writeWindowFile(sessions, own) {
   try {
     fs.writeFileSync(windowFile, JSON.stringify({
       updated: Date.now(),
+      remoteAt,
       title: vscode.workspace.name || '',
       own: own.map((s) => s.key),
       sessions,

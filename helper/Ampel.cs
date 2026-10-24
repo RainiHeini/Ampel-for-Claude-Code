@@ -234,6 +234,7 @@ $doc.LoadXml($xml)
     {
         public string Key, Host, Short, Name, Cwd, Status;
         public long Since;
+        public long DataAt;   // when the status was read (older for remote sessions of a sleeping window)
     }
 
     class WindowInfo
@@ -409,6 +410,11 @@ $doc.LoadXml($xml)
         List<WindowInfo> windows = new List<WindowInfo>();
         Dictionary<string, Session> lastByKey = new Dictionary<string, Session>();
         readonly Dictionary<string, long> seenAt = new Dictionary<string, long>();
+        // Window files that reported a session in the previous tick
+        Dictionary<string, List<string>> reportedBy = new Dictionary<string, List<string>>();
+        // Last known window name per session, so the label does not fall back to the folder
+        // name while its window is closing or not reporting
+        readonly Dictionary<string, string> knownNames = new Dictionary<string, string>();
         readonly Dictionary<string, Dictionary<string, object>> fileCache = new Dictionary<string, Dictionary<string, object>>();
         Dictionary<string, string> prev;
         DateTime lastSeen = DateTime.Now;
@@ -577,6 +583,7 @@ $doc.LoadXml($xml)
         {
             long now = Now();
             var byKey = new Dictionary<string, Session>();
+            var reporters = new Dictionary<string, List<string>>();
             var wins = new List<WindowInfo>();
             string[] files;
             try { files = Directory.GetFiles(windowsDir, "*.json"); } catch { files = new string[0]; }
@@ -604,6 +611,8 @@ $doc.LoadXml($xml)
                         foreach (var k in (object[])ownObj) own.Add(CurrentKey(Convert.ToString(k)));
                     wins.Add(new WindowInfo { Title = title, Own = own });
                 }
+                // Remote sessions of this window were read at remoteAt (0 = local window or not yet read)
+                long remoteAt = Num(w, "remoteAt");
                 object sessObj;
                 if (!w.TryGetValue("sessions", out sessObj) || !(sessObj is object[])) continue;
                 foreach (var o in (object[])sessObj)
@@ -616,19 +625,28 @@ $doc.LoadXml($xml)
                         Name = Str(d, "name"), Cwd = Str(d, "cwd"), Status = Str(d, "status"), Since = Num(d, "since")
                     };
                     if (s.Host == "lokal") s.Host = "local";
+                    s.DataAt = s.Host != "local" && remoteAt > 0 ? remoteAt : now;
+                    List<string> reportingFiles;
+                    if (!reporters.TryGetValue(s.Key, out reportingFiles)) reporters[s.Key] = reportingFiles = new List<string>();
+                    reportingFiles.Add(f);
                     Session old;
-                    if (!byKey.TryGetValue(s.Key, out old) || s.Since > old.Since) byKey[s.Key] = s;
+                    if (byKey.TryGetValue(s.Key, out old)) s.DataAt = Math.Max(s.DataAt, old.DataAt);
+                    if (old == null || s.Since > old.Since || (s.Since == old.Since && s.DataAt >= old.DataAt)) byKey[s.Key] = s;
                 }
             }
             windows = wins;
 
-            // Keep sessions that vanished only briefly, e.g. when one remote read failed
+            // Keep sessions that vanished only briefly (e.g. a file was being written), but not those
+            // whose window was closed: then the window file that reported them is gone
             foreach (var k in byKey.Keys) seenAt[k] = now;
             foreach (var kv in lastByKey)
             {
                 long t;
-                if (!byKey.ContainsKey(kv.Key) && seenAt.TryGetValue(kv.Key, out t) && now - t < GraceMs) byKey[kv.Key] = kv.Value;
+                List<string> lastFiles;
+                bool windowGone = reportedBy.TryGetValue(kv.Key, out lastFiles) && !lastFiles.Any(File.Exists);
+                if (!byKey.ContainsKey(kv.Key) && !windowGone && seenAt.TryGetValue(kv.Key, out t) && now - t < GraceMs) byKey[kv.Key] = kv.Value;
             }
+            reportedBy = reporters;
             foreach (var k in seenAt.Keys.ToList()) if (now - seenAt[k] >= GraceMs) seenAt.Remove(k);
             lastByKey = byKey;
             return byKey.Values.ToList();
@@ -640,7 +658,10 @@ $doc.LoadXml($xml)
         {
             if (!string.IsNullOrEmpty(s.Name)) return s.Name;
             foreach (var w in windows)
-                if (w.Own.Contains(s.Key)) return Regex.Replace(Regex.Replace(w.Title, @"\s*\[[^\]]*\]$", ""), @"\s*\(Workspace\)$", "");
+                if (w.Own.Contains(s.Key))
+                    return knownNames[s.Key] = Regex.Replace(Regex.Replace(w.Title, @"\s*\[[^\]]*\]$", ""), @"\s*\(Workspace\)$", "");
+            string known;
+            if (knownNames.TryGetValue(s.Key, out known)) return known;
             var leaf = Leaf(s.Cwd);
             return leaf != "" ? leaf : s.Host;
         }
@@ -666,6 +687,14 @@ $doc.LoadXml($xml)
             if (min < 1) return "just now";
             if (min < 60) return "for " + min + " min";
             return "for " + (min / 60) + " h " + (min % 60) + " min";
+        }
+
+        // " (status from 5 min ago, window inactive)" when a remote status could not be read for a while
+        static string StaleNote(Session s)
+        {
+            long age = Now() - s.DataAt;
+            if (s.DataAt <= 0 || age < 60000) return "";
+            return " (status from " + (age / 60000) + " min ago, window inactive)";
         }
 
         // Shorten to max characters with an ellipsis; 0 = no text, only the colored square
@@ -960,7 +989,7 @@ $doc.LoadXml($xml)
                     string text = names[s.Key];
                     if (perName[text] > 1) text += " \u00B7 " + s.Host;
                     entries.Add(new Entry { Full = text, Status = s.Status, Key = s.Key, Id = ids[s.Key] });
-                    tip.Add(text + ": " + LabelOf(s.Status) + (unseen.ContainsKey(s.Key) ? " (not opened yet)" : "") + ", " + FormatAge(s.Since) + "  -  " + s.Host + ":" + s.Cwd);
+                    tip.Add(text + ": " + LabelOf(s.Status) + (unseen.ContainsKey(s.Key) ? " (not opened yet)" : "") + ", " + FormatAge(s.Since) + StaleNote(s) + "  -  " + s.Host + ":" + s.Cwd);
                 }
 
                 using (var g = bar.CreateGraphics())
@@ -1211,7 +1240,7 @@ $doc.LoadXml($xml)
             foreach (var s in Sessions.OrderByDescending(x => RankOf(x.Status)).ThenBy(x => x.Host).ThenBy(x => DisplayName(x)))
             {
                 var key = s.Key;
-                var item = new ToolStripMenuItem(DisplayName(s) + ": " + LabelOf(s.Status) + (unseen.ContainsKey(s.Key) ? " (not opened yet)" : "") + ", " + FormatAge(s.Since) + "  |  " + s.Host + ":" + s.Cwd);
+                var item = new ToolStripMenuItem(DisplayName(s) + ": " + LabelOf(s.Status) + (unseen.ContainsKey(s.Key) ? " (not opened yet)" : "") + ", " + FormatAge(s.Since) + StaleNote(s) + "  |  " + s.Host + ":" + s.Cwd);
                 item.Image = IconOf(s.Status, s.Short).ToBitmap();
                 item.Click += (o, a) => ActivateSession(key);   // bring its window to the front
                 menu.Items.Add(item);
