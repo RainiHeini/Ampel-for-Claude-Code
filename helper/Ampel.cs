@@ -232,7 +232,9 @@ $doc.LoadXml($xml)
 
     class Session
     {
-        public string Key, Host, Short, Name, Cwd, Status;
+        public string Key, Host, Short, Cwd, Status;
+        public string Name;    // name the user gave the session (/rename), "" if none
+        public string Title;   // Claude's name for the conversation, also a generated one
         public long Since;
         public long DataAt;   // when the status was read (older for remote sessions of a sleeping window)
     }
@@ -245,8 +247,15 @@ $doc.LoadXml($xml)
 
     class Settings
     {
+        // Names on the bar
+        public const int NamesAutomatic = 0;          // the session's own name, otherwise the window name
+        public const int NamesWindow = 1;             // always the window name
+        public const int NamesWindowAndSession = 2;   // window name, then the session's own name
+        public const int NamesTitle = 3;              // the conversation title, otherwise the window name
+
         public int Rows;                    // 0 = automatic, otherwise 1-3
         public int Width;                   // 0 = automatic, otherwise maximum width in px
+        public int Names;                   // NamesAutomatic, NamesWindow, NamesWindowAndSession, NamesTitle
         public bool FlashWaiting = true;    // flash the window's taskbar button when a session waits for input
         public bool FlashDone = true;       // ... when a session finishes
         public bool SoundWaiting;           // play a sound when a session waits for input
@@ -277,6 +286,7 @@ $doc.LoadXml($xml)
                 if (d == null) return s;
                 s.Rows = I(d, "rows", 0);
                 s.Width = I(d, "width", 0);
+                s.Names = Math.Max(0, Math.Min(3, I(d, "names", 0)));
                 s.FlashWaiting = B(d, "flashWaiting", true);
                 s.FlashDone = B(d, "flashDone", true);
                 s.SoundWaiting = B(d, "soundWaiting", false);
@@ -302,7 +312,7 @@ $doc.LoadXml($xml)
         public void Save(string path)
         {
             var d = new Dictionary<string, object>();
-            d["rows"] = Rows; d["width"] = Width;
+            d["rows"] = Rows; d["width"] = Width; d["names"] = Names;
             d["flashWaiting"] = FlashWaiting; d["flashDone"] = FlashDone;
             d["soundWaiting"] = SoundWaiting; d["soundDone"] = SoundDone; d["soundInFront"] = SoundInFront; d["notifyWaiting"] = NotifyWaiting; d["notifyDone"] = NotifyDone; d["notifyInFront"] = NotifyInFront; d["pulseUnseen"] = PulseUnseen; d["pulseInFront"] = PulseInFront; d["pulseInFrontSeconds"] = PulseInFrontSeconds;
             d["volumeWaiting"] = VolumeWaiting; d["volumeDone"] = VolumeDone;
@@ -556,7 +566,7 @@ $doc.LoadXml($xml)
             foreach (var s in Sessions.OrderBy(x => order.IndexOf(OrderId(x))))
             {
                 var id = OrderId(s);
-                if (seen.Add(id)) list.Add(new KeyValuePair<string, string>(id, DisplayName(s) + " (" + s.Host + ")"));
+                if (seen.Add(id)) list.Add(new KeyValuePair<string, string>(id, FullName(s) + " (" + s.Host + ")"));
             }
             foreach (var id in Settings.Muted)
             {
@@ -624,6 +634,8 @@ $doc.LoadXml($xml)
                         Key = CurrentKey(Str(d, "key")), Host = Str(d, "host"), Short = Str(d, "short"),
                         Name = Str(d, "name"), Cwd = Str(d, "cwd"), Status = Str(d, "status"), Since = Num(d, "since")
                     };
+                    // Extensions before 0.21.0 send no title
+                    s.Title = d.ContainsKey("title") ? Str(d, "title") : s.Name;
                     if (s.Host == "lokal") s.Host = "local";
                     s.DataAt = s.Host != "local" && remoteAt > 0 ? remoteAt : now;
                     List<string> reportingFiles;
@@ -652,11 +664,40 @@ $doc.LoadXml($xml)
             return byKey.Values.ToList();
         }
 
-        // Display name: the workspace name of the session's VS Code window
-        // ("project (Workspace) [SSH: server]" -> "project"), otherwise its folder name
+        // Name on the bar, depending on the "Names" setting
         public string DisplayName(Session s)
         {
-            if (!string.IsNullOrEmpty(s.Name)) return s.Name;
+            var window = WindowName(s);
+            var own = SessionName(s);
+            if (own == "" || own == window) return window;
+            switch (Settings.Names)
+            {
+                case Settings.NamesWindow: return window;
+                case Settings.NamesWindowAndSession: return window + " \u00B7 " + own;
+                default: return own;
+            }
+        }
+
+        // Window and session name, for tooltips, the menu, notifications and the settings window
+        public string FullName(Session s)
+        {
+            var window = WindowName(s);
+            var own = SessionName(s);
+            return own == "" || own == window ? window : window + " \u00B7 " + own;
+        }
+
+        // The session's own name: the one the user gave it, or with "Conversation title" also the
+        // title Claude generated
+        string SessionName(Session s)
+        {
+            if (Settings.Names == Settings.NamesTitle && !string.IsNullOrEmpty(s.Title)) return s.Title;
+            return s.Name ?? "";
+        }
+
+        // The workspace name of the session's VS Code window
+        // ("project (Workspace) [SSH: server]" -> "project"), otherwise its folder name
+        public string WindowName(Session s)
+        {
             foreach (var w in windows)
                 if (w.Own.Contains(s.Key))
                     return knownNames[s.Key] = Regex.Replace(Regex.Replace(w.Title, @"\s*\[[^\]]*\]$", ""), @"\s*\(Workspace\)$", "");
@@ -672,8 +713,13 @@ $doc.LoadXml($xml)
             return parts.Length > 0 ? parts[parts.Length - 1] : "";
         }
 
-        // Order and alert settings are remembered per "host|display name" (survives Claude restarts)
-        public string OrderId(Session s) { return s.Host + "|" + DisplayName(s); }
+        // Order and alert settings are remembered per "host|window name", plus the name the user gave
+        // the session (survives Claude restarts). Not per displayed name: that changes with the
+        // "Names" setting and with generated conversation titles.
+        public string OrderId(Session s)
+        {
+            return s.Host + "|" + WindowName(s) + (string.IsNullOrEmpty(s.Name) ? "" : " \u00B7 " + s.Name);
+        }
 
         // ---- Formatting ----------------------------------------------------------------------
 
@@ -979,17 +1025,17 @@ $doc.LoadXml($xml)
                     var n = DisplayName(s);
                     names[s.Key] = n;
                     perName[n] = (perName.ContainsKey(n) ? perName[n] : 0) + 1;
-                    ids[s.Key] = s.Host + "|" + n;
+                    ids[s.Key] = OrderId(s);
                     if (!order.Contains(ids[s.Key])) { order.Add(ids[s.Key]); newIds = true; }
                 }
                 if (newIds) SaveOrder();
                 foreach (var s in list.OrderBy(x => order.IndexOf(ids[x.Key])).ThenBy(x => x.Cwd))
                 {
-                    // Workspace name; if two sessions share it (same name on different hosts), add the host
+                    // Name per setting; if two sessions share it (same name on different hosts), add the host
                     string text = names[s.Key];
                     if (perName[text] > 1) text += " \u00B7 " + s.Host;
                     entries.Add(new Entry { Full = text, Status = s.Status, Key = s.Key, Id = ids[s.Key] });
-                    tip.Add(text + ": " + LabelOf(s.Status) + (unseen.ContainsKey(s.Key) ? " (not opened yet)" : "") + ", " + FormatAge(s.Since) + StaleNote(s) + "  -  " + s.Host + ":" + s.Cwd);
+                    tip.Add(FullName(s) + ": " + LabelOf(s.Status) + (unseen.ContainsKey(s.Key) ? " (not opened yet)" : "") + ", " + FormatAge(s.Since) + StaleNote(s) + "  -  " + s.Host + ":" + s.Cwd);
                 }
 
                 using (var g = bar.CreateGraphics())
@@ -1237,10 +1283,10 @@ $doc.LoadXml($xml)
             }
 
             if (Sessions.Count == 0) menu.Items.Add(new ToolStripMenuItem("No Claude session") { Enabled = false });
-            foreach (var s in Sessions.OrderByDescending(x => RankOf(x.Status)).ThenBy(x => x.Host).ThenBy(x => DisplayName(x)))
+            foreach (var s in Sessions.OrderByDescending(x => RankOf(x.Status)).ThenBy(x => x.Host).ThenBy(x => FullName(x)))
             {
                 var key = s.Key;
-                var item = new ToolStripMenuItem(DisplayName(s) + ": " + LabelOf(s.Status) + (unseen.ContainsKey(s.Key) ? " (not opened yet)" : "") + ", " + FormatAge(s.Since) + StaleNote(s) + "  |  " + s.Host + ":" + s.Cwd);
+                var item = new ToolStripMenuItem(FullName(s) + ": " + LabelOf(s.Status) + (unseen.ContainsKey(s.Key) ? " (not opened yet)" : "") + ", " + FormatAge(s.Since) + StaleNote(s) + "  |  " + s.Host + ":" + s.Cwd);
                 item.Image = IconOf(s.Status, s.Short).ToBitmap();
                 item.Click += (o, a) => ActivateSession(key);   // bring its window to the front
                 menu.Items.Add(item);
@@ -1282,11 +1328,11 @@ $doc.LoadXml($xml)
                 handles.AddRange(found);
             }
             // No window claims the session (e.g. the extension is not running in it, but another window
-            // on the same host sees the session): look for a window titled with the session's display name
+            // on the same host sees the session): look for a window titled with the session's window name
             Session s;
             if (handles.Count == 0 && lastByKey.TryGetValue(key, out s))
             {
-                var name = DisplayName(s);
+                var name = WindowName(s);
                 handles = Native.FindVsCodeWindows(name + " (Workspace)");
                 if (handles.Count == 0) handles = Native.FindVsCodeWindows(name);
             }
@@ -1371,7 +1417,7 @@ $doc.LoadXml($xml)
                         if (Settings.FlashWaiting) SetAttention(s.Key, true);
                         bool front = InFront(s.Key);
                         if (Settings.SoundWaiting && (Settings.SoundInFront || !front)) sound = "waiting";
-                        if (Settings.NotifyWaiting && (Settings.NotifyInFront || !front)) waitingNotes.Add(DisplayName(s) + " (" + s.Host + ")");
+                        if (Settings.NotifyWaiting && (Settings.NotifyInFront || !front)) waitingNotes.Add(FullName(s) + " (" + s.Host + ")");
                     }
                     else if (s.Status == "idle" && before == "busy")
                     {
@@ -1385,7 +1431,7 @@ $doc.LoadXml($xml)
                         if (Settings.FlashDone) SetAttention(s.Key, true);
                         bool front = InFront(s.Key);
                         if (Settings.SoundDone && sound == null && (Settings.SoundInFront || !front)) sound = "done";
-                        if (Settings.NotifyDone && (Settings.NotifyInFront || !front)) doneNotes.Add(DisplayName(s) + " (" + s.Host + ")");
+                        if (Settings.NotifyDone && (Settings.NotifyInFront || !front)) doneNotes.Add(FullName(s) + " (" + s.Host + ")");
                     }
                     else if (s.Status == "busy" && before != null && before != "busy")
                     {
@@ -1507,6 +1553,7 @@ $doc.LoadXml($xml)
             rows.SelectionChanged += (s, e) => { app.Settings.Rows = rows.SelectedIndex; app.SettingsChanged(); };
             row.Children.Add(rows);
             p.Children.Add(row);
+            p.Children.Add(NamesRow());
 
             var widthRow = new WC.StackPanel { Orientation = WC.Orientation.Horizontal };
             var widthText = new WC.TextBlock { VerticalAlignment = W.VerticalAlignment.Center, Width = 300 };
@@ -1524,6 +1571,37 @@ $doc.LoadXml($xml)
             p.Children.Add(Check("Pulse finished sessions until you open their window", app.Settings.PulseUnseen, v => app.Settings.PulseUnseen = v));
             p.Children.Add(PulseInFrontRow());
             p.Children.Add(Note("Drag the bar's left edge to limit its width. Drag a session to reorder; click it to bring its window to the front."));
+            return p;
+        }
+
+        // Which name the pills show, with a note explaining the current choice
+        W.UIElement NamesRow()
+        {
+            var options = new[] { "Automatic", "Window name", "Window name \u00B7 session name", "Conversation title" };
+            var notes = new[] {
+                "A name you gave the session (/rename), otherwise its window name.",
+                "Always the window name. Session names show in the tooltip.",
+                "The window name, plus the session's name if you gave it one (/rename).",
+                "The title Claude gives the conversation, which can change as it goes on. Otherwise the window name.",
+            };
+            var p = new WC.StackPanel();
+            var row = new WC.StackPanel { Orientation = WC.Orientation.Horizontal };
+            row.Children.Add(new WC.TextBlock { Text = "Names:", VerticalAlignment = W.VerticalAlignment.Center, Width = 60 });
+            var names = new WC.ComboBox { Width = 200 };
+            foreach (var o in options) names.Items.Add(o);
+            names.SelectedIndex = Math.Max(0, Math.Min(options.Length - 1, app.Settings.Names));
+            row.Children.Add(names);
+            p.Children.Add(row);
+            var note = Note(notes[names.SelectedIndex]);
+            note.Margin = new W.Thickness(60, 2, 0, 6);
+            note.MaxWidth = 360;
+            p.Children.Add(note);
+            names.SelectionChanged += (s, e) =>
+            {
+                app.Settings.Names = names.SelectedIndex;
+                note.Text = notes[names.SelectedIndex];
+                app.SettingsChanged();
+            };
             return p;
         }
 

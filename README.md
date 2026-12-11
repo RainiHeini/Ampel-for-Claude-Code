@@ -23,7 +23,7 @@ It is made for **Claude Code in VS Code**; other Claude Code surfaces such as th
 
 ## Features
 
-- **One pill per session** in the taskbar, labelled with the VS Code workspace name (or the folder name for sessions without a VS Code window, e.g. in tmux).
+- **One pill per session** in the taskbar, labelled with the VS Code workspace name (or the folder name for sessions without a VS Code window, e.g. in tmux), or with the session's own name if you gave it one; the [settings window](#settings-window) offers other choices.
 - **Finished, not opened yet:** when a session finishes while you are looking elsewhere, its green square pulses slowly until you open its window (or Claude continues there), so you know which one is new. Optionally it also pulses for a few seconds when its window is already in front.
 - **Hover** for details: status, since when, host and folder of every session.
 - **Click** a session to bring its VS Code window to the front.
@@ -65,7 +65,7 @@ Opened from the context menu (**Settings...**) or with **Ampel: Settings** from 
 
 ![Settings window with bar, flashing, sound and session options](docs/settings.png)
 
-- **Taskbar bar:** number of rows (*Automatic*, 1, 2, 3), *Reset width* after you limited the width by dragging the bar's left edge, whether finished sessions pulse until you open their window (on by default), and whether they also pulse for 5-30 seconds when their window is in front (off by default).
+- **Taskbar bar:** number of rows (*Automatic*, 1, 2, 3); which name the pills show (*Automatic*: the name you gave the session with `/rename`, otherwise the window name; *Window name*; *Window name · session name*; *Conversation title*, the title Claude gives the conversation); *Reset width* after you limited the width by dragging the bar's left edge, whether finished sessions pulse until you open their window (on by default), and whether they also pulse for 5-30 seconds when their window is in front (off by default).
 - **Flash taskbar button:** when waiting for input and/or when finished (both on by default).
 - **Sound:** per event on/off (both off by default), the sound (default, any Windows sound or a custom WAV file), volume and a *Play* button; optionally also when the session's window is in front.
 - **Notifications:** Windows notifications when waiting for input and/or when finished (off by default), optionally also when the window is in front, with a *Send test notification* button. They appear with "Windows PowerShell" as sender (the helper runs in Windows PowerShell) and follow the Windows notification settings.

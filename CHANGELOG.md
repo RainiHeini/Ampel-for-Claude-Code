@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.21.0] - 2026-12-11
+
+### Added
+
+- Settings window, *Taskbar bar*: choose which name the pills show. *Automatic* (as before: the name you gave the session with /rename, otherwise the window name), *Window name*, *Window name · session name*, or *Conversation title* (the title Claude gives the conversation, also when it generated it).
+
+### Changed
+
+- Tooltips, the context menu and notifications show the window name together with the session's name.
+- Order and alert settings are remembered per window name (plus the name you gave the session), so they are kept when you switch the name setting. Alerts you turned off for a session with its own name need to be turned off again once.
+
 ## [0.20.2] - 2026-12-11
 
 ### Fixed

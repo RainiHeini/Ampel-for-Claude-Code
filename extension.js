@@ -274,11 +274,13 @@ function toSession(host, d) {
     key: `${host}|${d.pid || d.sessionId}`,
     host,
     short: shortLabel(host),
-    // Only show names the user set. Generated names are dropped: "derived" ("folder-b0") carries
+    // name: only a name the user set. Generated names are dropped: "derived" ("folder-b0") carries
     // no information, and "auto" (a title Claude writes from the conversation, e.g. "Commit ohne
-    // Selbstnennung") hides the window name and changes over time, which would also reset the
-    // order and alert settings remembered per name.
+    // Selbstnennung") changes over time.
+    // title: Claude's name for the conversation, set by the user or generated; shown only if the
+    // helper's "Names" setting asks for it.
     name: AUTO_NAME_SOURCES.has(d.nameSource) ? '' : d.name || '',
+    title: d.nameSource === 'derived' ? '' : d.name || '',
     cwd: d.cwd || '',
     status: d.status || 'unknown',
     since: d.statusUpdatedAt || d.updatedAt || 0,
