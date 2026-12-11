@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.21.2] - 2026-12-11
+
+### Fixed
+
+- The images in the README now show on the extension's page in VS Code. They are not part of the package; the build points them to the release's files on GitHub, as vsce does.
+
 ## [0.21.1] - 2026-12-11
 
 ### Changed

@@ -160,7 +160,7 @@ State files live in `%LOCALAPPDATA%\ampel-for-claude-code\` (window files, `help
 - `extension.js` — VS Code extension (plain JavaScript, no build step)
 - `helper/Ampel.cs` — taskbar helper and settings window (C# 5, the language level of the compiler built into .NET Framework; keep it ASCII-only)
 - `docs/make-diagram.py` — generates the light and dark *How it works* diagrams as SVG; the README uses PNGs rendered from them at 2x (e.g. with a browser), because VS Code's extension page does not show SVG images
-- `build-vsix.py` — packages the extension as `.vsix` without npm/vsce (Python 3):
+- `build-vsix.py` — packages the extension as `.vsix` without npm/vsce (Python 3). Like vsce, it rewrites the README's relative image paths to the files of the release tag on GitHub (`raw.githubusercontent.com/…/v<version>/docs/…`), so in a local build they show only once that tag is pushed:
 
   ```
   python build-vsix.py
