@@ -27,6 +27,8 @@ const PAUSED_FILE = path.join(STATE_DIR, 'paused');
 
 // The only files that are read: <home>/.claude/sessions/<pid>.json
 const SESSION_FILE = /^(\d+)\.json$/;
+// Values of nameSource for names Claude Code generated itself (not set by the user)
+const AUTO_NAME_SOURCES = new Set(['derived', 'auto']);
 
 const LOCAL_HOST = 'local';
 const RANK = { waiting: 3, busy: 2, idle: 1 };
@@ -266,11 +268,17 @@ function hostLabel(authority) {
 
 function toSession(host, d) {
   return {
-    key: `${host}|${d.sessionId}`,
+    // One status file per Claude process. Its sessionId changes when the process switches to
+    // another conversation (a fresh ID at startup, then the restored conversation), so the
+    // pid identifies the session: otherwise the old ID lingers as a second, gray entry.
+    key: `${host}|${d.pid || d.sessionId}`,
     host,
     short: shortLabel(host),
-    // Auto-generated names ("folder-b0") carry no information; only show names the user set
-    name: d.nameSource === 'derived' ? '' : d.name || '',
+    // Only show names the user set. Generated names are dropped: "derived" ("folder-b0") carries
+    // no information, and "auto" (a title Claude writes from the conversation, e.g. "Commit ohne
+    // Selbstnennung") hides the window name and changes over time, which would also reset the
+    // order and alert settings remembered per name.
+    name: AUTO_NAME_SOURCES.has(d.nameSource) ? '' : d.name || '',
     cwd: d.cwd || '',
     status: d.status || 'unknown',
     since: d.statusUpdatedAt || d.updatedAt || 0,

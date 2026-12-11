@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.20.2] - 2026-12-11
+
+### Fixed
+
+- Sessions are shown with their window name again instead of a title Claude Code generates from the conversation (newer Claude Code versions name sessions automatically). Names you set yourself are still shown.
+
+## [0.20.1] - 2026-10-30
+
+### Fixed
+
+- A session no longer shows up twice for a few seconds (once gray, once in its color) when a VS Code window opens and Claude restores the last conversation. Sessions are now identified by their Claude process instead of the conversation ID, which changes at startup and on /resume or /clear.
+
 ## [0.20.0] - 2026-10-24
 
 ### Fixed
