@@ -2,7 +2,7 @@
   "name": "ampel-for-claude-code",
   "displayName": "Ampel for Claude Code",
   "description": "Status lights for your Claude Code sessions in VS Code, right in the Windows taskbar: see which session in which VS Code window (local or Remote-SSH) is working, waiting for you or done, and click to jump to its window. Unofficial, not affiliated with Anthropic.",
-  "version": "0.21.0",
+  "version": "0.21.1",
   "publisher": "local",
   "license": "MIT",
   "repository": {

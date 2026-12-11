@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.21.1] - 2026-12-11
+
+### Changed
+
+- README: new screenshot of the settings window with the *Names* choice, a note that a session name can be a title Claude generates from the conversation (shown only with the *Conversation title* setting), and updated tested versions (VS Code 1.143.1, Claude Code 2.1.345).
+
 ## [0.21.0] - 2026-12-11
 
 ### Added
