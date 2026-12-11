@@ -25,9 +25,9 @@ It is made for **Claude Code in VS Code**; other Claude Code surfaces such as th
 
 - **One pill per session** in the taskbar, labelled with the VS Code workspace name (or the folder name for sessions without a VS Code window, e.g. in tmux), or with the session's own name if you gave it one; the [settings window](#settings-window) offers other choices.
 - **Finished, not opened yet:** when a session finishes while you are looking elsewhere, its green square pulses slowly until you open its window (or Claude continues there), so you know which one is new. Optionally it also pulses for a few seconds when its window is already in front.
-- **Hover** for details: status, since when, host and folder of every session.
+- **Hover** for details: name, status, since when, host and folder of every session.
 - **Click** a session to bring its VS Code window to the front.
-- **Drag** a session to reorder; the order is remembered per host and workspace. New sessions are appended at the end.
+- **Drag** a session to reorder; the order is remembered per host and workspace (and the session's own name, if you gave it one). New sessions are appended at the end.
 
   ![Dragging a session to another position](docs/drag-reorder.gif)
 
@@ -42,7 +42,7 @@ It is made for **Claude Code in VS Code**; other Claude Code surfaces such as th
 - **Taskbar flashing:** when a session starts waiting for you or finishes, the taskbar button of its VS Code window flashes and stays highlighted until you click it (not if that window is already in front). If Claude continues working in the meantime, the highlight is removed. With combined (grouped) taskbar buttons — the Windows default, where all VS Code windows share one button — the whole VS Code button lights up, but when you hover over it, only the window that needs you is highlighted in the thumbnail previews. Which events flash can be configured in the settings, globally and per session.
 - **Sound (optional, off by default):** a noticeable Windows sound when a session waits for you, a subtle one when it finishes (the built-in Windows sounds, amplified because they are mastered very quietly), or any WAV file you choose, each with its own volume. By default no sound while that session's window is in front; at most one sound at a time.
 - **Windows notifications (optional, off by default):** a notification when a session waits for you and/or finishes, showing only the session name and host.
-- **Status bar item** in every VS Code window showing that window's own session.
+- **Status bar item** in every VS Code window showing that window's own sessions.
 - **Remote-SSH, WSL, containers:** works for every VS Code remote window without installing anything on the server.
 - **Fallback:** if the taskbar can't be embedded into, the helper shows colored icons in the notification area instead.
 
@@ -93,8 +93,8 @@ Opened from the context menu (**Settings...**) or with **Ampel: Settings** from 
 | Component | Version |
 |---|---|
 | Windows | Windows 11 Pro 26H2 (build 26300), at 100 % (1920×1080) and 200 % (3840×2160) scaling |
-| VS Code | 1.139.1, with Remote - SSH 0.128.0 |
-| Claude Code extension | 2.1.289 (local), 2.1.301 (remote) |
+| VS Code | 1.143.1, with Remote - SSH 0.128.0 |
+| Claude Code extension | 2.1.345 (local and remote) |
 | .NET Framework | 4.8.1 |
 | Windows PowerShell | 5.1.26100 |
 | Remote machines | Debian Linux via Remote-SSH (servers and a Debian 12 container) |
@@ -128,7 +128,7 @@ The bar, flashing and sound are configured in the [settings window](#settings-wi
 
 ## Security & privacy
 
-- Reads only `~/.claude/sessions/<pid>.json` (pid, session id, folder, name, status — no conversation content, no credentials) and checks `/proc/<pid>`. If the workspace is not inside a home directory, it also lists `/home` to find the sessions directory.
+- Reads only `~/.claude/sessions/<pid>.json` (pid, session id, folder, name, status — no conversation content, no credentials) and checks `/proc/<pid>`. Note that the name can be a title Claude Code generates from the conversation; it is shown only with the *Conversation title* setting, which is off by default. If the workspace is not inside a home directory, it also lists `/home` to find the sessions directory.
 - Writes nothing to servers, opens no ports, makes no network requests, opens no additional SSH connections, has no dependencies.
 - Like any VS Code extension, it technically has the same reach as your VS Code remote connection; the code is small enough to review in a few minutes.
 - No executable: the helper is C# source that Windows PowerShell compiles in memory at start (`Add-Type`). No script file is run, so the PowerShell execution policy is not involved, and no system setting is changed. The process you see is `powershell.exe`; it runs as your user without admin rights.
